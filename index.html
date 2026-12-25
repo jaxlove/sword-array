@@ -22,7 +22,7 @@ section button{width:clamp(115px,12vw,180px);height:60px;font: bold 18px "Songti
 section svg{width:31px;height:31px;stroke-width:1.35}
 [aria-pressed=true]{color:var(--gold);background:linear-gradient(#ffdf972b,#b07b2b24);border-color:#f6d38a99;box-shadow:inset 0 0 14px #ffc26124;text-shadow:0 0 15px #ffd57c99}
 dialog{width:min(370px,92%);background:#091c33f7;color:#ddeeff;border:1px solid #accceb66;border-radius:20px;padding:24px;font-size:14px;line-height:1.7}dialog::backdrop{background:#0008}h2,b{color:var(--gold)}h2{margin:0;font-family:serif}dialog button{width:100%}
-video{position:absolute;right:var(--edge);top:calc(env(safe-area-inset-top) + 54px + var(--edge));width:min(23vw,156px);transform:scaleX(-1);border:1px solid #fff6;border-radius:14px;pointer-events:none}
+video{display:block;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);pointer-events:none}
 @media(max-width:650px){nav{gap:6px}nav button{min-width:35px;height:35px;font-size:13px}#cam{padding:0 10px;gap:5px}.seal{font-size:11px;margin:0}section{width:94%;padding:4px}section button{width:25%;flex-direction:column;font-size:15px;gap:2px;height:64px}#tip{font-size:12px;letter-spacing:.04em}#tip:after,#tip:before{width:20px}}
 @media(max-width:380px){.seal,#full{display:none}}
 @media(max-height:520px){header{top:9px}footer{bottom:calc(7px + env(safe-area-inset-bottom));gap:4px}section button{height:38px;flex-direction:row;font-size:15px}section{padding:3px}#tip{font-size:12px}dialog{padding:12px}nav button{height:35px}}
@@ -33,13 +33,43 @@ section button[aria-pressed=true]{background:radial-gradient(ellipse at bottom,#
 section button[aria-pressed=true]:after{content:"";position:absolute;bottom:-2px;height:2px;width:60%;background:linear-gradient(90deg,transparent,#fff9d2,transparent);box-shadow:0 2px 12px #ffc567}
 section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb34099)}
 @media (orientation:portrait){body{background-position:70% center}}
+#guide,#preview{position:absolute;top:calc(env(safe-area-inset-top) + var(--edge)*.8 + 56px);background:#05152dd9;border:1px solid #94cbe354;box-shadow:0 4px 20px #0003;border-radius:14px;overflow:hidden}
+#preview{right:var(--edge);width:clamp(105px,20vw,152px);aspect-ratio:4/3;transition:width .2s}
+#preview.small{width:66px}
+#preview button{position:absolute;right:2px;bottom:2px;min-width:30px;height:30px;background:#05132ccb}
+#preview.small button{inset:0;width:100%;height:100%;background:none;border:none;justify-content:flex-end;align-items:end;padding:5px;backdrop-filter:none;-webkit-backdrop-filter:none}
+#preview.small svg{background:#081833bb;border-radius:5px}
+#guide{pointer-events:none;left:var(--edge);padding:0 10px 8px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#guide button{pointer-events:auto;font-size:13px;color:var(--gold);border:0;background:none;height:35px;width:100%;justify-content:space-between;backdrop-filter:none;-webkit-backdrop-filter:none}
+#guide svg,#preview svg{width:17px;height:17px}
+#guide.small{padding-bottom:0;border-radius:20px}
+.small #poses,#guide:not(.small) .plus,#sound.muted .waves,#sound:not(.muted) .cross{display:none}
+#poses div{display:grid;grid-template-columns:24px 64px auto;align-items:center;color:#cbdef0;font-size:13px;line-height:27px}
+#poses i{font:16px "Apple Color Emoji","Segoe UI Emoji",sans-serif}
+#poses strong{font-weight:500}
+#poses .current{color:var(--gold);text-shadow:0 0 9px #ffc05777}
+@media(max-width:650px),(max-height:520px){
+ #guide,#preview{top:calc(env(safe-area-inset-top) + 58px)}
+ #poses div{font-size:12px;grid-template-columns:22px 59px auto;line-height:22px}
+ #guide button{height:31px;font-size:12px}
+ #preview{width:100px}#preview.small{width:56px}
+}
+@media(max-width:430px){#full{display:none}.brand{font-size:20px}nav{gap:5px}}
+@media(max-width:355px){.brand{font-size:17px}#cam svg{display:none}#cam{padding:0 7px}}
+@media(max-height:520px){header{top:calc(env(safe-area-inset-top) + 9px)}}
+@media(orientation:landscape){header{left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right))}#guide{left:max(var(--edge),env(safe-area-inset-left))}#preview{right:max(var(--edge),env(safe-area-inset-right))}}
 </style>
 <canvas></canvas>
 <header><div class="brand"><svg viewBox="0 0 36 48"><path d="M18 1l3 12-3 19-3-19zM2 13l11 16-7-7zm32 0L23 29l7-7zM7 29l11 5 11-5-11 9zM18 38v8"/><path d="M11 11l-7 6v10l9 12m12-28 7 6v10l-9 12"/></svg>万剑归宗<span class="seal">御</span></div>
 <nav><button id="cam"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg><span>开启手势</span></button>
+<button id="sound" aria-label="关闭音效" title="关闭音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="M16 9l6 6m0-6-6 6"/></svg></button>
 <button id="help" aria-label="操作说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v-.3"/></svg></button>
 <button id="full" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
-<video muted playsinline hidden></video>
+<aside id="guide">
+<button aria-expanded="true" aria-controls="poses">手势诀<svg viewBox="0 0 20 20"><path d="M4 10h12"/><path class="plus" d="M10 4v12"/></svg></button>
+<div id="poses"><div><i>🖐️</i>张开手掌<strong>轮回</strong></div><div><i>✊</i>握紧拳头<strong>归一</strong></div><div><i>☝️</i>伸出食指<strong>游龙</strong></div><div><i>✌️</i>双指比 V<strong>剑雨</strong></div></div>
+</aside>
+<div id="preview" hidden><video muted playsinline></video><button aria-label="缩小取景框" aria-expanded="true"><svg viewBox="0 0 20 20"><path/></svg></button></div>
 <footer><div id="tip">拖动御剑　·　轻点出剑　·　双指缩放</div>
 <section>
 <button aria-pressed="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" stroke-dasharray="5 3"/><path d="M16 1l2 12-2 3-2-3zM16 31l2-12-2-3-2 3zM1 16l12-2 3 2-3 2zM31 16l-12-2-3 2 3 2z"/></svg>轮回</button>
@@ -49,10 +79,73 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 </section></footer>
 <dialog><h2>御剑诀</h2><p>拖动移动阵心，轻点向目标齐射。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
 <b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>伸出食指</b>　游龙 · 剑随指走<br><b>双指比 V</b>　剑雨 · 飞剑落下
-<p>开启手势后，请将整只手放进取景框，保持姿势片刻。需联网加载模型并允许摄像头，建议使用 HTTPS。识别在本机进行，点击关闭手势即可停止摄像头。</p><button>知道了</button></dialog>
+<p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),buttons=[...document.querySelectorAll('section button')],tip=$('#tip'),hint=tip.textContent,TAU=Math.PI*2,{sin,cos,PI,hypot}=Math
 let w,h,R,X,Y,x,y,zoom=1,mode=0,t=0,last=0,shot=null,pulse=0,timer,active=false,statusText=''
+const speed=2/3,guide=$('#guide'),preview=$('#preview'),sound=$('#sound')
+function remember(k,value){try{localStorage.setItem('sword-'+k,value?'1':'0')}catch{}}
+function saved(k){try{return localStorage.getItem('sword-'+k)==='1'}catch{return false}}
+function fold(panel,small){
+ panel.classList.toggle('small',small)
+ let toggle=panel.querySelector('button')
+ toggle.setAttribute('aria-expanded',String(!small))
+ if(panel===preview){
+  toggle.setAttribute('aria-label',small?'放大取景框':'缩小取景框')
+  panel.querySelector('path').setAttribute('d',small?'M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5':'M8 3v5H3m14 0h-5V3m0 14v-5h5M3 12h5v5')
+ }
+}
+for(let panel of [guide,preview]){
+ fold(panel,saved(panel.id))
+ panel.querySelector('button').onclick=()=>{
+  let small=!panel.classList.contains('small')
+  fold(panel,small);remember(panel.id,small)
+ }
+}
+function markPose(){document.querySelectorAll('#poses div').forEach((el,i)=>el.classList.toggle('current',i===mode))}
+markPose()
+// Short filtered air sweeps and metallic transients, generated on the device.
+let audio,bus,noise,muted=saved('mute')
+function unlock(){
+ if(muted)return
+ try{
+  if(!audio){
+   audio=new (window.AudioContext||window.webkitAudioContext)()
+   bus=audio.createGain();bus.gain.value=.34;bus.connect(audio.destination)
+   noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+   let data=noise.getChannelData(0)
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  }
+  if(audio.state!=='running')audio.resume().catch(()=>{})
+ }catch{muted=true;updateSound()}
+}
+function updateSound(){
+ sound.title=muted?'开启音效':'关闭音效';sound.setAttribute('aria-label',sound.title);sound.classList.toggle('muted',muted)
+ if(bus)bus.gain.setTargetAtTime(muted?0:.34,audio.currentTime,.008)
+}
+updateSound()
+document.addEventListener('pointerdown',unlock,{passive:true})
+document.addEventListener('keydown',unlock)
+sound.onclick=()=>{muted=!muted;unlock();updateSound();remember('mute',muted);if(!muted)fx('shift')}
+function fx(type){
+ if(!bus||muted||document.hidden)return
+ const now=audio.currentTime
+ function layer(air,from,to,duration,level,attack){
+  let src=air?audio.createBufferSource():audio.createOscillator(),filter=air?audio.createBiquadFilter():src,gain=audio.createGain()
+  if(air){src.buffer=noise;filter.type='bandpass';filter.Q.value=1.5;src.connect(filter)}
+  filter.frequency.setValueAtTime(from,now);filter.frequency.exponentialRampToValueAtTime(to,now+duration)
+  filter.connect(gain);gain.connect(bus)
+  gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+attack);gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
+  src.start(now);src.stop(now+duration)
+ }
+ if(type==='hit'){
+  layer(false,152,42,.36,.39,.006);layer(true,4100,390,.34,.58,.005);layer(false,2270,2100,.46,.04,.003)
+ }else if(type==='cast'){
+  layer(true,5200,310,.55,.62,.068);layer(false,1710,1020,.25,.052,.009)
+ }else{
+  layer(true,440,3100,.55,.54,.13);layer(false,1130,1106,.53,.055,.022);layer(false,2940,2900,.32,.019,.015)
+ }
+}
 function tell(msg,ms=2400){clearTimeout(timer);tip.textContent=msg;timer=setTimeout(()=>tip.textContent=active?statusText:hint,ms)}
 function resize(){
  w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2,Math.sqrt(2500000/(w*h)))
@@ -60,7 +153,7 @@ function resize(){
  c.imageSmoothingQuality="medium";let top=$('header').getBoundingClientRect().bottom,bottom=$('footer').getBoundingClientRect().top
  R=Math.min(w*.453,(bottom-top)*.52);X=x=w/2;Y=y=(top+bottom)/2;shot=null
 }
-resize();window.onresize=resize
+resize();window.onresize=()=>{resize();for(let s of swords){s.l=0;s.trail.length=0}}
 function shape(ctx,pts,color,fill=true,width=1){
  ctx.beginPath();for(let i=0;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1])
  if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
@@ -125,7 +218,7 @@ function glow(i,a,b,rx,ry=rx,f=1){
 function flare(a,b,l,i){
  glow(i,a,b,l,l*.07);glow(i,a,b,l*.22);glow(5,a,b,l*.022,l*.29);glow(5,a,b,l*.48,l*.022)
 }
-function change(n){if(n!==mode){mode=n;shot=null;pulse=t;buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))}}
+function change(n){if(n!==mode){mode=n;markPose();fx('shift');shot=null;pulse=t;buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))}}
 buttons.forEach((b,i)=>b.onclick=()=>change(i))
 function orbit(r,phase,tilt,squash,kind,front){
  c.save();c.rotate(tilt);c.scale(1,squash)
@@ -202,9 +295,9 @@ function burst(px,py,r,u,kind){
  c.restore()
 }
 function draw(time){
- let dt=Math.min(.05,(time-last)/1000);last=time;t+=dt
- let f=1-Math.exp(-dt*10),r=R*zoom*(mode===0?.935:1)
- x+=(X-x)*f;y+=(Y-y)*f
+ let realDt=Math.min(.05,(time-last)/1000),dt=realDt*speed;last=time;t+=dt
+ let f=1-Math.exp(-dt*10),follow=1-Math.exp(-realDt*10),r=R*zoom*(mode===0?.935:1)
+ x+=(X-x)*follow;y+=(Y-y)*follow
  c.clearRect(0,0,w,h)
  c.save();c.globalCompositeOperation='lighter'
  let age=shot?t-shot.time:2;if(age>1.35)shot=null
@@ -277,6 +370,7 @@ function draw(time){
  if(mode<2)hero(r)
  if(mode===2)flare(x,y,r*.61,2)
  burst(x,y,r*1.23,(t-pulse)/.83,mode)
+ if(shot&&!shot.hit&&age>=.395){shot.hit=true;fx('hit')}
  if(shot)burst(shot.x,shot.y,r*1.32,(age-.395)/.79,mode)
  c.restore()
  requestAnimationFrame(draw)
@@ -299,7 +393,7 @@ canvas.onpointermove=e=>{
  tap=null;X=e.x;Y=e.y;shot=null
 }
 canvas.onpointerup=e=>{
- if(tap&&pointers.size===1)shot={x:e.x,y:e.y,time:t,start:swords.map(({x,y})=>({x,y}))}
+ if(tap&&pointers.size===1){fx('cast');shot={x:e.x,y:e.y,time:t,start:swords.map(({x,y})=>({x,y}))}}
  pointers.delete(e.pointerId);tap=null
 }
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);tap=null}
@@ -329,7 +423,7 @@ function recognize(result){
  tip.textContent=statusText
 }
 function stop(msg){
- active=false;token++;video.srcObject?.getTracks().forEach(track=>track.stop());video.srcObject=null;video.hidden=true
+ active=false;token++;video.srcObject?.getTracks().forEach(track=>track.stop());video.srcObject=null;preview.hidden=true
  cam.classList.remove('on');cam.lastElementChild.textContent='开启手势';tell(msg,4600)
 }
 async function init(){
@@ -349,7 +443,7 @@ cam.onclick=async()=>{
  try{
  let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
  if(id!==token)return stream.getTracks().forEach(tr=>tr.stop())
- video.hidden=false;video.srcObject=stream;await video.play()
+ stream.getVideoTracks()[0].onended=()=>{if(id===token)stop('摄像头已断开，请重新开启手势')};preview.hidden=false;video.srcObject=stream;await video.play()
  if(id!==token)return
  phase=1;statusText=tip.textContent='正在加载手势模型…'
  let timeout=setTimeout(()=>{if(id===token)stop('加载超时，请检查网络后重试')},45000)
@@ -366,4 +460,7 @@ function suspend(){if(active)stop('摄像头已关闭')}
 window.addEventListener('pagehide',suspend)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
 </script></html>
+
+
+
 
