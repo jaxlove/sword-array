@@ -70,15 +70,15 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 <div id="poses"><div><i>🖐️</i>张开手掌<strong>轮回</strong></div><div><i>✊</i>握紧拳头<strong>归一</strong></div><div><i>☝️</i>伸出食指<strong>游龙</strong></div><div><i>✌️</i>双指比 V<strong>剑雨</strong></div></div>
 </aside>
 <div id="preview" hidden><video muted playsinline></video><button aria-label="缩小取景框" aria-expanded="true"><svg viewBox="0 0 20 20"><path/></svg></button></div>
-<footer><div id="tip">拖动御剑　·　轻点出剑　·　双指缩放</div>
+<footer><div id="tip">拖动御剑　·　轻点逐剑出击　·　食指指向攻击</div>
 <section>
 <button aria-pressed="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" stroke-dasharray="5 3"/><path d="M16 1l2 12-2 3-2-3zM16 31l2-12-2-3-2 3zM1 16l12-2 3 2-3 2zM31 16l-12-2-3 2 3 2z"/></svg>轮回</button>
 <button><svg viewBox="0 0 32 32"><path d="M16 2l2 6-2 16-2-16zM10 21l6 3 6-3M16 24v6M8 24L3 8l5 5 3 8M24 24l5-16-5 5-3 8"/></svg>归一</button>
 <button><svg viewBox="0 0 32 32"><path d="M2 23L23 7l7-2-4 6-16 10M5 15l6 10m-3-5-6 5M3 10l10-5m4 20 11-8"/></svg>游龙</button>
 <button><svg viewBox="0 0 32 32"><path d="M16 3v5m-5-1h10m-5 23-2-20h4zM7 1v5M3 5h8M7 23L5 8h4zM25 1v5m-4-1h8m-4 18L23 8h4z"/></svg>剑雨</button>
 </section></footer>
-<dialog><h2>御剑诀</h2><p>拖动移动阵心，轻点向目标齐射。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
-<b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>伸出食指</b>　游龙 · 剑随指走<br><b>双指比 V</b>　剑雨 · 飞剑落下
+<dialog><h2>御剑诀</h2><p>拖动移动阵心，轻点后飞剑一把一把飞向目标，命中后从四周归阵，全部出剑一次后结束。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
+<b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>伸出食指</b>　游龙 · 剑随指走，指向处依次出击<br><b>双指比 V</b>　剑雨 · 飞剑落下
 <p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),buttons=[...document.querySelectorAll('section button')],tip=$('#tip'),hint=tip.textContent,TAU=Math.PI*2,{sin,cos,PI,hypot}=Math
@@ -180,6 +180,13 @@ function fx(type){
   layer(true,1600,6400,.24,.3,.018,0,1.2);layer(true,5600,260,.64,.6,.07)
   layer(false,460,170,.32,.07,.01);ping(1280,.3,.042,.03);ping(1920,.24,.03,.08)
   ping(2560,.2,.024,.13);ping(3200,.16,.016,.18)
+ }else if(type==='slash'){
+  let f=1680+Math.random()*980
+  layer(true,f+1800,f*.42,.18,.28,.008,0,1.7);layer(false,f,f*.72,.16,.045,.006)
+  ping(f*1.12,.14,.028);layer(true,4200,900,.12,.12,.004,.01,2.4)
+ }else if(type==='pierce'){
+  layer(true,3600,520,.16,.22,.004,0,2.1);ping(1480+Math.random()*420,.12,.02)
+  layer(false,210,90,.14,.08,.004)
  }else if(type==='shift'){
   layer(true,360,3800,.52,.5,.1);layer(false,860,840,.5,.05,.02)
   ping(1174,.42,.046,.02);ping(1568,.36,.03,.08);ping([1760,1480,1318,1976][mode],.44,.04,.12)
@@ -205,12 +212,43 @@ function fx(type){
 }
 function tickSound(){
  if(!bus||muted||document.hidden)return
- if(mode===0&&t-(lastFx.orbit||0)>.5){lastFx.orbit=t;fx('orbit')}
- if(mode===1&&t-(lastFx.gather||0)>.44){lastFx.gather=t;fx('gather')}
- if(mode===2&&t-(lastFx.flow||0)>.27){lastFx.flow=t;fx('flow')}
- if(mode===3&&t-(lastFx.rain||0)>.12){lastFx.rain=t;fx('rain')}
+ if(!shot){
+  if(mode===0&&t-(lastFx.orbit||0)>.5){lastFx.orbit=t;fx('orbit')}
+  if(mode===1&&t-(lastFx.gather||0)>.44){lastFx.gather=t;fx('gather')}
+  if(mode===2&&t-(lastFx.flow||0)>.27){lastFx.flow=t;fx('flow')}
+  if(mode===3&&t-(lastFx.rain||0)>.12){lastFx.rain=t;fx('rain')}
+ }
  if(hypot(X-x,Y-y)>10&&t-(lastFx.whoosh||0)>.2){lastFx.whoosh=t;fx('whoosh')}
  if(amb&&t>amb.next){amb.next=t+.75+Math.random()*1.5;fx('spark')}
+}
+const SHOT_GAP=.042,SHOT_OUT=.36,SHOT_BACK=.5
+function launchShot(tx,ty){
+ shot={x:tx,y:ty,time:t,next:0,hit:false,hitAt:0,done:false,list:swords.map(()=>({phase:0,t0:0,sx:0,sy:0,hx:0,hy:0}))}
+}
+function aimShot(tx,ty){
+ if(shot&&!shot.done){shot.x=tx;shot.y=ty}
+ else launchShot(tx,ty)
+}
+function stepShot(){
+ if(!shot||shot.done)return
+ // 按固定间隔逐把出剑，每把出鞘都单独发声
+ if(shot.next<swords.length&&t>=shot.time+shot.next*SHOT_GAP){
+  let i=shot.next++,s=swords[i],st=shot.list[i]
+  st.phase=1;st.t0=t;st.sx=s.x;st.sy=s.y
+  fx('slash')
+ }
+ let done=shot.next>=swords.length
+ for(let i=0;i<swords.length;i++){
+  let st=shot.list[i]
+  if(st.phase===1&&t-st.t0>=SHOT_OUT){
+   st.phase=2;st.t0=t;st.hx=shot.x;st.hy=shot.y
+   if(!shot.hit){shot.hit=true;shot.hitAt=t;fx('hit');fx('spark')}
+   else if(i%2===0)fx('pierce')
+  }
+  if(st.phase===2&&t-st.t0>=SHOT_BACK)st.phase=3
+  if(st.phase<3)done=false
+ }
+ if(done)shot.done=true
 }
 function tell(msg,ms=2400){clearTimeout(timer);tip.textContent=msg;timer=setTimeout(()=>tip.textContent=active?statusText:hint,ms)}
 function resize(){
@@ -358,12 +396,13 @@ function burst(px,py,r,u,kind){
 function draw(time){
  let realDt=Math.min(.05,(time-last)/1000),dt=realDt*speed;last=time;t+=dt
  let f=1-Math.exp(-dt*10),follow=1-Math.exp(-realDt*10),r=R*zoom*(mode===0?.935:1)
- x+=(X-x)*follow;y+=(Y-y)*follow;tickSound()
+ x+=(X-x)*follow;y+=(Y-y)*follow
+ if(shot?.done)shot=null
+ stepShot();tickSound()
  c.clearRect(0,0,w,h)
  c.save();c.globalCompositeOperation='lighter'
- let age=shot?t-shot.time:2;if(age>1.35)shot=null
  let tilt=.27*sin(t*.58)-.14
- let shake=age>.42&&age<.64?(.64-age)*21:0
+ let shake=shot?.hit&&t-shot.hitAt<.2?(.2-(t-shot.hitAt))*18:0
  c.translate(shake*sin(130*t),shake*cos(160*t))
  for(let [u,v,z] of stars){
  let sx=u*w+sin(t+z*60)*16,sy=(v*h-t*(8+z*z*36)%h+h)%h
@@ -401,13 +440,24 @@ function draw(time){
  if(s.y-py>h*.6){s.y=py;s.x=px;s.trail=[]}
  }
  if(shot){
- let u=Math.min(1,Math.max(0,(age-i*.0016)/.43)),v=Math.min(1,Math.max(0,1-(age-.54)*1.75))
- let q=shot.start[i],dx=shot.x-q.x,dy=shot.y-q.y,arc=sin(PI*u)*(i%2?1:-1)*.48
- px+=(q.x+dx*u-dy*arc-px)*v;py+=(q.y+dy*u+dx*arc-py)*v
- a=Math.atan2(px-s.x,s.y-py);l*=1-.9*u*v
+  let st=shot.list[i]
+  if(st.phase===1){
+   let u=Math.min(1,(t-st.t0)/SHOT_OUT),q=1-(1-u)**2
+   let dx=shot.x-st.sx,dy=shot.y-st.sy,arc=sin(PI*u)*(i%2?1:-1)*.32
+   px=st.sx+dx*q-dy*arc;py=st.sy+dy*q+dx*arc
+   a=Math.atan2(shot.x-s.x,s.y-shot.y);depth=.55
+  }else if(st.phase===2){
+   // 命中后先散向四周，再飞回当前阵位
+   let u=Math.min(1,(t-st.t0)/SHOT_BACK),ang=i*2.399,rad=r*(.62+(i%6)*.11)
+   let wx=st.hx+cos(ang)*rad,wy=st.hy+sin(ang)*rad
+   if(u<.42){let e=(u/.42)**2;px=st.hx+(wx-st.hx)*e;py=st.hy+(wy-st.hy)*e}
+   else{let e=1-(1-(u-.42)/.58)**2;px=wx+(px-wx)*e;py=wy+(py-wy)*e}
+   a=Math.atan2(px-s.x,s.y-py);depth=.4
+  }
  }
  if(!s.l){s.x=px;s.y=py;s.a=a}
- let k=shot?1-Math.exp(-dt*28):mode===2?.16+.75*f:f
+ let flying=shot&&shot.list[i].phase>0&&shot.list[i].phase<3
+ let k=flying?1-Math.exp(-dt*28):mode===2?.16+.75*f:f
  s.x+=(px-s.x)*k;s.y+=(py-s.y)*k;s.a+=Math.atan2(sin(a-s.a),cos(a-s.a))*k;s.l+=(l-s.l)*k
  if(mode===2&&!shot&&i%2)continue
  let L=s.l
@@ -415,10 +465,10 @@ function draw(time){
  s.trail.unshift([tx,ty,t])
  while(s.trail.length>1&&t-s.trail[s.trail.length-1][2]>.24)s.trail.pop()
  let trail=s.trail
- if(trail.length>1&&(mode||shot||hypot(X-x,Y-y)>4)){
+ if(trail.length>1&&(mode||flying||hypot(X-x,Y-y)>4)){
  c.beginPath();c.moveTo(tx,ty)
  for(let p of trail)c.lineTo(p[0],p[1])
- c.strokeStyle='#27caff'+(shot?'66':'36');c.lineWidth=L*.052;c.stroke()
+ c.strokeStyle='#27caff'+(flying?'66':'36');c.lineWidth=L*.052;c.stroke()
  c.strokeStyle='#98fcff55';c.lineWidth=.8;c.stroke()
  }
  glow(0,tx,ty,L*.28,L*.28,.72)
@@ -431,8 +481,7 @@ function draw(time){
  if(mode<2)hero(r)
  if(mode===2)flare(x,y,r*.61,0)
  burst(x,y,r*1.23,(t-pulse)/.83,0)
- if(shot&&!shot.hit&&age>=.395){shot.hit=true;fx('hit');fx('spark')}
- if(shot)burst(shot.x,shot.y,r*1.32,(age-.395)/.79,0)
+ if(shot?.hit)burst(shot.x,shot.y,r*1.18,Math.min(.99,(t-shot.hitAt)/.7),0)
  c.restore()
  requestAnimationFrame(draw)
 }
@@ -454,7 +503,7 @@ canvas.onpointermove=e=>{
  tap=null;X=e.x;Y=e.y;shot=null
 }
 canvas.onpointerup=e=>{
- if(tap&&pointers.size===1){fx('cast');shot={x:e.x,y:e.y,time:t,start:swords.map(({x,y})=>({x,y}))}}
+ if(tap&&pointers.size===1)launchShot(e.x,e.y)
  pointers.delete(e.pointerId);tap=null
 }
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);tap=null}
@@ -480,6 +529,8 @@ function recognize(result){
  let point=mode===2?p[8]:p[9]
  let clamp=v=>Math.min(.9,Math.max(.1,v))
  X=w*clamp(.5+(.5-point.x)*1.28);Y=h*clamp(.5+(point.y-.5)*1.25)
+ // 食指指向时保持游龙阵形，并让飞剑依次攻向指尖对应的屏幕位置
+ if(mode===2)aimShot(X,Y)
  statusText=n<0?'张掌 · 握拳 · 食指 · 比 V':'手势御剑　·　'+buttons[mode].textContent
  tip.textContent=statusText
 }
