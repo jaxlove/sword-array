@@ -111,7 +111,7 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 <button><svg viewBox="0 0 32 32"><path d="M16 3v5m-5-1h10m-5 23-2-20h4zM7 1v5M3 5h8M7 23L5 8h4zM25 1v5m-4-1h8m-4 18L23 8h4z"/></svg>剑雨</button>
 </section></footer>
 <dialog><h2>御剑诀</h2><p>在屏幕上拖动可移动阵心，摄像头手势只控制换阵和进攻。轻点后飞剑一把一把飞向目标，命中后从四周归阵，全部出剑一次后结束。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
-<b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>食指+小指</b>　游龙 · 飞剑蜿蜒游动<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>食指与中指并拢朝上</b>　万界归宗 · 保持 0.5 秒，飞剑同时攻向四方。冷却 5 秒，松开后再结印。<br><b>伸出食指</b>　进攻 · 指向上下左右，或轻点暗影小人。飞剑命中后小人消散，1～3 秒后随机重生。
+<b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>食指+小指</b>　游龙 · 飞剑蜿蜒游动<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>食指与中指并拢朝上</b>　万界归宗 · 保持 0.5 秒，四路同步逐剑出击，螺旋归阵。冷却 10 秒，松开后再结印。<br><b>伸出食指</b>　进攻 · 指向上下左右，或轻点暗影小人。飞剑命中后小人消散，1～3 秒后随机重生。
 <p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。点顶部彩色圆点切换剑色。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
 <dialog id="colors" aria-labelledby="colorTitle">
 <form method="dialog"><h2 id="colorTitle">选择剑色</h2><button aria-label="关闭剑色面板">×</button></form>
@@ -342,7 +342,7 @@ function tickSound(){
  if(hypot(X-x,Y-y)>10&&t-(lastFx.whoosh||0)>.2){lastFx.whoosh=t;fx('whoosh')}
  if(amb&&t>amb.next){amb.next=t+.75+Math.random()*1.5;fx('spark')}
 }
-const SHOT_GAP=.042,SHOT_OUT=.42,SHOT_BACK=.85,SHOT_SETTLE=.35
+const SHOT_GAP=.042,SHOT_OUT=.42,SHOT_BACK=.85,SPIRAL_BACK=1.72,SHOT_SETTLE=.35
 // 去程越飞越快、归程越飞越慢，数值为起止两端的相对速度
 const OUT_FROM=.3,OUT_TO=1.6,BACK_FROM=1.5,BACK_TO=.7
 function launchShot(tx,ty){
@@ -364,15 +364,37 @@ function startFlight(st,s,r){
 // 命中：记录穿出点，并朝阵位所在的一侧转弯，避免原地折返
 function startReturn(st,i,r){
  st.phase=2;st.t0+=SHOT_OUT
+ st.back=shot.ultimate?SPIRAL_BACK:SHOT_BACK
+ if(shot.ultimate){
+  st.theta=Math.atan2(st.hy-y,st.hx-x)
+  return
+ }
  let home=slot(i,st.t0+SHOT_BACK,r)
  st.side=st.ux*(home.py-st.hy)-st.uy*(home.px-st.hx)<0?-1:1
 }
 // 计算飞行中的位置。去程、归程、归位三段在衔接处位置和速度都连续
 function flight(st,s,r){
- let u=Math.min(1,(t-st.t0)/(st.phase===1?SHOT_OUT:SHOT_BACK)),px,py,home
+ let u=Math.min(1,(t-st.t0)/(st.phase===1?SHOT_OUT:st.back)),px,py,home
  if(st.phase===1){
   let e=ease(u,OUT_FROM,OUT_TO);home=slot(s.i,t,r)
   px=bezier(e,st.sx,st.cx,st.hx-st.ux*st.reach,st.hx);py=bezier(e,st.sy,st.cy,st.hy-st.uy*st.reach,st.hy)
+ }else if(shot.ultimate){
+  // 四路从各自命中点沿同一旋向内收，最后平滑接入各自的动态阵位。
+  const v=Math.min(1,u/.79),angle=st.theta+TAU*1.08*v*v*(1.8-.8*v)
+  const radius=r*(.94-.84*v)
+  const enter=Math.min(1,u/.18),arc=enter*enter*(3-2*enter)
+  const carry=st.reach*OUT_TO/SHOT_OUT*st.back*u*(1-enter)**2
+  const span=hypot(st.hx-x,st.hy-y)*(1-arc)+radius*arc
+  const spiralX=x+span*cos(angle)+st.ux*carry
+  const spiralY=y+span*sin(angle)+st.uy*carry
+  const land=st.t0+st.back
+  home=slot(s.i,land,r)
+  const near=slot(s.i,land-.01,r)
+  const remaining=st.back*(1-u)
+  const approach=hypot(home.px-near.px,home.py-near.py)>r*.3?0:remaining/.01
+  const settle=Math.max(0,(u-.76)/.24),blend=settle*settle*(3-2*settle)
+  px=spiralX+(home.px+(near.px-home.px)*approach-spiralX)*blend
+  py=spiralY+(home.py+(near.py-home.py)*approach-spiralY)*blend
  }else{
   // 直接飞向落位时刻的阵位，并按阵位当时的速度切入
   let e=ease(u,BACK_FROM,BACK_TO),land=st.t0+SHOT_BACK,step=.01;home=slot(s.i,land,r)
@@ -385,7 +407,8 @@ function flight(st,s,r){
  }
  // 剑尖始终朝飞行方向，临近归位时再转回阵中朝向
  let a=hypot(px-s.x,py-s.y)>.3?Math.atan2(px-s.x,s.y-py):s.a
- if(st.phase===2&&u>.6){let v=(u-.6)/.4;a+=Math.atan2(sin(home.a-a),cos(home.a-a))*v*v*(3-2*v)}
+ const align=shot.ultimate?.79:.6
+ if(st.phase===2&&u>align){let v=(u-align)/(1-align);a+=Math.atan2(sin(home.a-a),cos(home.a-a))*v*v*(3-2*v)}
  return {px,py,a,l:home.l,depth:home.depth}
 }
 const directions=['右 →','下 ↓','左 ←','上 ↑']
@@ -443,7 +466,7 @@ function setAttack(on){
 }
 function castUltimate(now){
  if(sealLocked||now<readyAt)return
- sealLocked=true;readyAt=now+5000
+ sealLocked=true;readyAt=now+10000
  // 仅成功释放时显示，使用真实时间，不受游戏慢动作影响。
  $('#ultimateTitle').animate([{opacity:1},{opacity:0}],{
   delay:1000,duration:650,easing:'ease-out',fill:'backwards'
@@ -451,23 +474,25 @@ function castUltimate(now){
  setAttack(false)
  launchShot(x,y)
  shot.ultimate=true
- shot.next=swords.length
- const r=R*zoom*(mode===0?.935:1)
- for(const s of swords){
-  const [tx,ty]=targets[s.i%4]
-  shot.x=tx;shot.y=ty
-  startFlight(shot.list[s.i],s,r)
+ pulse=t;fx('shift');markPose()
+ fireWave(R*zoom*(mode===0?.935:1))
+}
+function fireWave(r){
+ const first=shot.next
+ const count=shot.ultimate?4:1
+ for(let j=0;j<count;j++){
+  const i=shot.next++
+  if(shot.ultimate)[shot.x,shot.y]=targets[j]
+  startFlight(shot.list[i],swords[i],r)
  }
- pulse=t;fx('draw',x);fx('shift');markPose()
+ // 同批只播放一次出鞘声
+ fx(first?'slash':'draw',shot.ultimate?x:swords[first].x)
+ if((first/count)%12===6)fx('shine',shot.ultimate?x:swords[first].x)
 }
 function stepShot(r){
  if(!shot||shot.done)return
- // 按固定间隔逐把出剑，每把出鞘都单独发声
- if(!shot.halt&&shot.next<swords.length&&t>=shot.time+shot.next*SHOT_GAP){
-  let i=shot.next++,s=swords[i]
-  startFlight(shot.list[i],s,r);fx(i?'slash':'draw',s.x)
-  if(i%12===6)fx('shine',s.x)
- }
+ const waves=shot.next/(shot.ultimate?4:1)
+ if(!shot.halt&&shot.next<swords.length&&t>=shot.time+waves*SHOT_GAP)fireWave(r)
  let done=shot.halt||shot.next>=swords.length
  for(let i=0;i<swords.length;i++){
   let st=shot.list[i]
@@ -476,16 +501,21 @@ function stepShot(r){
    startReturn(st,i,r)
    const defeated=hitShadow(st.hx,st.hy)
    if(shot.ultimate){
-    // 同一帧四路同时命中，合并播放一次，避免叠加数十次。
-    shot.hit=true;shot.hitAt=t
+    // 每批四把合并命中声，后续只在击杀新敌人时再次触发爆炸。
     if(defeated)shot.defeated=true
-    if(i===swords.length-1)fx(shot.defeated?'explode':'hit',w/2)
+    if(i%4===3){
+     if(!shot.hit||shot.defeated){
+      shot.hit=true;shot.hitAt=t
+      fx(shot.defeated?'explode':'hit',w/2)
+     }else if(i%12===3)fx('pierce',w/2)
+     shot.defeated=false
+    }
    }else if(defeated||!shot.hit||shot.hitX!==st.hx||shot.hitY!==st.hy){
     shot.hit=true;shot.hitAt=t;shot.hitX=st.hx;shot.hitY=st.hy;fx(defeated?'explode':'hit',st.hx)
    }
    else if(i%2===0)fx('pierce',st.hx)
   }
-  if(st.phase===2&&t-st.t0>=SHOT_BACK){st.phase=3;st.t0+=SHOT_BACK}
+  if(st.phase===2&&t-st.t0>=st.back){st.phase=3;st.t0+=st.back}
   if(st.phase<3||t-st.t0<SHOT_SETTLE)done=false
  }
  // 全剑归位，以收刀声收尾
@@ -1009,7 +1039,7 @@ function recognize(result){
   candidate=-1;count=miss=0
   if(sealStart===null){sealStart=now;setAttack(false);markPose()}
   if(!sealLocked&&now>=readyAt&&now-sealStart>=500)castUltimate(now)
-  statusText=shot?.ultimate?'万界归宗　·　四方齐发':now<readyAt?'万界归宗　·　冷却 '+Math.ceil((readyAt-now)/1000)+' 秒':sealLocked?'松开双指后再次结印':'万界归宗　·　蓄力 '+Math.floor((now-sealStart)/5)+'%'
+  statusText=shot?.ultimate?(shot.next<swords.length?'万界归宗　·　四路连击':'万界归宗　·　螺旋归阵'):now<readyAt?'万界归宗　·　冷却 '+Math.ceil((readyAt-now)/1000)+' 秒':sealLocked?'松开双指后再次结印':'万界归宗　·　蓄力 '+Math.floor((now-sealStart)/5)+'%'
   tip.textContent=statusText
   return
  }
