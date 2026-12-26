@@ -58,11 +58,26 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 @media(max-width:355px){.brand{font-size:17px}#cam svg{display:none}#cam{padding:0 7px}}
 @media(max-height:520px){header{top:calc(env(safe-area-inset-top) + 9px)}}
 @media(orientation:landscape){header{left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right))}#guide{left:max(var(--edge),env(safe-area-inset-left))}#preview{right:max(var(--edge),env(safe-area-inset-right))}}
+#colorButton{padding:0 12px;gap:6px}
+.swatch{display:block;width:18px;height:18px;border-radius:50%;background:linear-gradient(130deg,var(--edgeColor),var(--hue) 52%,var(--shade));box-shadow:0 0 9px var(--hue),inset 0 0 0 1px #ffffff66}
+#colors{padding:18px;background:linear-gradient(140deg,#122d4a,#061226)}
+#colors form{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#colors form button{width:32px;min-width:32px;height:32px;font-size:21px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#choices button{border-radius:12px;height:49px;gap:12px;letter-spacing:.12em}
+#choices button[aria-pressed=true]{border-color:var(--edgeColor);box-shadow:inset 0 0 18px var(--shade)}
+#choices button:after{content:'✓';visibility:hidden;color:var(--edgeColor)}
+#choices button[aria-pressed=true]:after{visibility:visible}
+@media(max-width:650px){#colorButton{padding:0}#colorButton span{display:none}}
+@media(max-width:460px){#full,.seal{display:none}#cam{padding:0 7px}}
+@media(max-width:380px){.brand svg,#cam svg{display:none}.brand{font-size:16px}nav{gap:3px}}
+@media(max-height:400px) and (min-width:560px){#colors{width:530px}#choices{grid-template-columns:repeat(4,1fr)}}
 </style>
 <canvas></canvas>
 <header><div class="brand"><svg viewBox="0 0 36 48"><path d="M18 1l3 12-3 19-3-19zM2 13l11 16-7-7zm32 0L23 29l7-7zM7 29l11 5 11-5-11 9zM18 38v8"/><path d="M11 11l-7 6v10l9 12m12-28 7 6v10l-9 12"/></svg>万剑归宗<span class="seal">御</span></div>
 <nav><button id="cam"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg><span>开启手势</span></button>
-<button id="sound" aria-label="关闭音效" title="关闭音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="M16 9l6 6m0-6-6 6"/></svg></button>
+<button id="colorButton" aria-haspopup="dialog" aria-controls="colors"><i class="swatch"></i><span>剑色</span></button>
+<button id="sound"  aria-label="关闭音效" title="关闭音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="M16 9l6 6m0-6-6 6"/></svg></button>
 <button id="help" aria-label="操作说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v-.3"/></svg></button>
 <button id="full" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
 <aside id="guide">
@@ -79,7 +94,11 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 </section></footer>
 <dialog><h2>御剑诀</h2><p>拖动移动阵心，轻点后飞剑一把一把飞向目标，命中后从四周归阵，全部出剑一次后结束。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
 <b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>食指+小指</b>　游龙 · 剑随指走<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>伸出食指</b>　进攻 · 飞剑依次攻向屏幕随机位置
-<p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
+<p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。点顶部彩色圆点切换剑色。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
+<dialog id="colors" aria-labelledby="colorTitle">
+<form method="dialog"><h2 id="colorTitle">选择剑色</h2><button aria-label="关闭剑色面板">×</button></form>
+<div id="choices"></div>
+</dialog>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),buttons=[...document.querySelectorAll('section button')],tip=$('#tip'),hint=tip.textContent,TAU=Math.PI*2,{sin,cos,PI,hypot}=Math
 let w,h,R,X,Y,x,y,zoom=1,mode=0,t=0,last=0,shot=null,pulse=0,timer,active=false,attack=false,statusText=''
@@ -359,47 +378,61 @@ function shape(ctx,pts,color,fill=true,width=1){
  ctx.beginPath();for(let i=0;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1])
  if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
 }
+const palettes=[
+['沧海','00dcff','159ac6','56eeff','cfffff','ffd47a','115079'],
+['赤霄','ff2337','b40723','ff543f','ffddd0','ffcc74','681027'],
+['青竹','00f48a','008862','47ffac','d5ffde','e4ef98','09584d'],
+['紫电','9230ff','6123bb','bf77ff','f1dbff','e3bdff','38116e'],
+['流金','ffb000','cc7400','ffcf27','fff5bc','ffeb9b','794018'],
+['桃夭','ff329b','c11967','ff80bb','ffe5f1','ffcfb2','751448'],
+['霜雪','dceaff','8fa2bd','eaf9ff','ffffff','efffff','354b73'],
+['幽冥','503bfa','110d2b','5445bf','9695ff','ff5457','130e33']
+]
+.map(([name,hue,shade,bright,edge,gold,grip])=>({
+ name,hue:'#'+hue,shade:'#'+shade,bright:'#'+bright,edge:'#'+edge,gold:'#'+gold,grip:'#'+grip,
+ rgb:hue.match(/../g).map(v=>parseInt(v,16)).join(',')
+}))
+let palette,blade,main,hues,cores,lights
 function sprite(hero){
+ const {hue,shade,bright,edge,gold,grip}=palette
  let a=document.createElement('canvas');a.width=300;a.height=720;let g=a.getContext('2d');g.translate(150,360);g.scale(6,6)
- let p=(arr,col)=>shape(g,arr,col),gold='#ffd47a'
- g.shadowColor='#00dcff';g.shadowBlur=hero?22:26
- p([0,-51,3,-36,2,22,0,26,-2,22,-3,-36],'#cfffff')
- g.shadowBlur=0;p([0,-49,2.5,-35,1.6,22,0,24],'#159ac6')
- p([0,-41,-1.3,-31,-1,18,0,23],'#56eeff')
+ let p=(arr,col)=>shape(g,arr,col)
+ g.shadowColor=hue;g.shadowBlur=hero?22:26
+ p([0,-51,3,-36,2,22,0,26,-2,22,-3,-36],edge)
+ g.shadowBlur=0;p([0,-49,2.5,-35,1.6,22,0,24],shade)
+ p([0,-41,-1.3,-31,-1,18,0,23],bright)
  p([0,-32,.45,17,0,24,-.45,17],'#fff')
- p([-1.8,24,1.8,24,1.3,45,-1.3,45],'#115079')
+ p([-1.8,24,1.8,24,1.3,45,-1.3,45],grip)
  for(let j=29;j<45;j+=3)p([-1.4,j,1.5,j-1,1.4,j,-1.4,j+1],gold)
  for(let d of [-1,1]){g.save();g.scale(d,1)
  p([0,21,5,22,12,17,10,23,4,25,7,29,0,26],gold)
- p([0,23,7,22,10,20,6,23,0,25],'#317897')
+ p([0,23,7,22,10,20,6,23,0,25],grip)
  p([0,8,2,18,4,21,0,28],gold);g.restore()}
- p([0,16,2,22,0,26,-2,22],'#007393');p([0,19,1,22,0,24,-1,22],'white')
+ p([0,16,2,22,0,26,-2,22],shade);p([0,19,1,22,0,24,-1,22],'white')
  p([0,42,3,45,0,50,-3,45],gold)
  return a
 }
-const blade=sprite(false),main=sprite(true)
+
 function ring(r,col,width=1,start=0,end=TAU){c.beginPath();c.arc(0,0,r,start,end);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
 function shine(r,rgb,alpha){
  let g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba('+rgb+','+alpha+')');g.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r)
 }
 function seal(r){
  c.save();c.scale(r/300,r/300);c.rotate(t*.08)
- shine(236,'0,145,213',.26)
- for(let a of [86,96,119,124,185,190,284,291])ring(a,a===119||a===284?'#ffe5a68a':'#75eaff80',.9)
- for(let i=0;i<120;i++){c.rotate(TAU/120);shape(c,[0,187,0,i%5?192:199],'#a1fbff99',false,1.3)}
+ shine(236,palette.rgb,.26)
+ for(let a of [86,96,119,124,185,190,284,291])ring(a,a===119||a===284?'#ffe5a68a':palette.bright+'80',.9)
+ for(let i=0;i<120;i++){c.rotate(TAU/120);shape(c,[0,187,0,i%5?192:199],palette.edge+'99',false,1.3)}
  for(let i=0;i<12;i++){c.rotate(PI/6);shape(c,[0,277,3,285,0,298,-3,285],'#ffdf97')
- ring(279,'#7dfaff99',1.3,.04,.27);ring(127,'#ffdf97',2,.05,.33)}
+ ring(279,palette.edge+'99',1.3,.04,.27);ring(127,'#ffdf97',2,.05,.33)}
  c.rotate(-t*.24)
  for(let i=0;i<8;i++){c.rotate(PI/4)
- shape(c,[0,-88,62,-62,88,0,62,62,0,88,-62,62,-88,0,-62,-62,0,-88],'#69ecff18',false)
- shape(c,[0,-83,59,-59,0,-35,-59,-59,0,-83],'#76eaff66',false)
+ shape(c,[0,-88,62,-62,88,0,62,62,0,88,-62,62,-88,0,-62,-62,0,-88],palette.bright+'18',false)
+ shape(c,[0,-83,59,-59,0,-35,-59,-59,0,-83],palette.bright+'66',false)
  for(let j=0;j<3;j++){let k=101+j*5;c.fillStyle='#ffdc94';c.fillRect(-12,k,10,2.4);c.fillRect(2,k,10,2.4);if(i&(1<<j))c.fillRect(-3,k,6,2.4)}
  }
  c.restore()
 }
 const swords=Array.from({length:72},(_,i)=>({x:0,y:0,vx:0,vy:0,wake:[],a:0,l:0,i,trail:[]})),stars=Array.from({length:210},()=>[Math.random(),Math.random(),Math.random()])
-const hues=['#27caff','#ffb440','#27caff','#27caff']
-const cores=['#98fcff','#ffe49a','#98fcff','#98fcff']
 // Cache soft light sprites for additive blending.
 function light(color){
  let a=document.createElement('canvas');a.width=a.height=192
@@ -407,7 +440,40 @@ function light(color){
  for(let [u,v] of [[0,'ff'],[.08,'bd'],[.3,'52'],[.65,'14'],[1,'00']])gr.addColorStop(u,color+v)
  g.fillStyle=gr;g.fillRect(0,0,192,192);return a
 }
-const lights=['#27caff','#ffb440','#7ee7ff','#ffe7a3','#ffb440','#f0ffff'].map(light)
+const colorButton=$('#colorButton'),colors=$('#colors'),choices=$('#choices')
+function swatch(el,p){
+ el.style.setProperty('--hue',p.hue)
+ el.style.setProperty('--shade',p.shade)
+ el.style.setProperty('--edgeColor',p.edge)
+}
+function applyPalette(p){
+ palette=p
+ blade=sprite(false);main=sprite(true)
+ hues=[p.hue,p.gold];cores=[p.bright,p.gold]
+ lights=[p.hue,p.gold,p.edge,'#ffe7a3',p.gold,'#f0ffff'].map(light)
+ swatch(colorButton,p)
+ colorButton.title='剑色 · '+p.name
+ colorButton.setAttribute('aria-label',colorButton.title)
+ palettes.forEach((item,i)=>choices.children[i].setAttribute('aria-pressed',item===p))
+}
+for(const p of palettes){
+ const b=document.createElement('button')
+ b.innerHTML='<i class="swatch"></i>'+p.name
+ swatch(b,p)
+ b.onclick=()=>{
+  applyPalette(p)
+  try{localStorage.setItem('sword-color',p.name)}catch{}
+  colors.close()
+ }
+ choices.append(b)
+}
+let savedColor
+try{savedColor=localStorage.getItem('sword-color')}catch{}
+applyPalette(palettes.find(p=>p.name===savedColor)||palettes[0])
+colorButton.onclick=()=>{
+ colors.showModal()
+ choices.querySelector('[aria-pressed=true]').focus()
+}
 function glow(i,a,b,rx,ry=rx,f=1){
  c.globalAlpha=Math.min(1,Math.max(0,f));c.drawImage(lights[i],a-rx,b-ry,rx*2,ry*2);c.globalAlpha=1
 }
@@ -573,18 +639,18 @@ function draw(time){
  let wake=s.wake
  if(flying)wake.unshift([s.x,s.y,t])
  while(wake.length&&t-wake[wake.length-1][2]>.2)wake.pop()
- if(wake.length>1){ribbon(wake,L*.075,'#27caff55');ribbon(wake,L*.022,'#d8fbff99')}
+ if(wake.length>1){ribbon(wake,L*.075,palette.hue+'55');ribbon(wake,L*.022,palette.edge+'99')}
  else if(trail.length>1&&!flying&&(mode||hypot(X-x,Y-y)>4)){
  c.beginPath();c.moveTo(tx,ty)
  for(let p of trail)c.lineTo(p[0],p[1])
- c.strokeStyle='#27caff36';c.lineWidth=L*.052;c.stroke()
- c.strokeStyle='#98fcff55';c.lineWidth=.8;c.stroke()
+ c.strokeStyle=palette.hue+'36';c.lineWidth=L*.052;c.stroke()
+ c.strokeStyle=palette.bright+'55';c.lineWidth=.8;c.stroke()
  }
  glow(0,tx,ty,L*.28,L*.28,.72)
  c.save();c.translate(s.x,s.y);c.rotate(s.a)
  glow(0,0,0,L*.21,L*.8,.88)
  c.globalAlpha=(mode===2?.61:.8)+depth*.17
- c.drawImage(blade,-L*.25,-L*.6,L*.5,L*1.2);c.restore()
+ c.globalCompositeOperation="source-over";c.drawImage(blade,-L*.25,-L*.6,L*.5,L*1.2);c.restore()
  }
  aura(r,tilt,true)
  if(mode<2)hero(r)
