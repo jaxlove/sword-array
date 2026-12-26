@@ -76,8 +76,22 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 #poses div:last-child{grid-template-columns:24px auto auto;gap:0 2px}
 #poses div:last-child strong{justify-self:end}
 @media(max-width:650px){#poses div:last-child{grid-template-columns:20px auto auto}}
+#ultimateTitle{
+ position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);z-index:3;
+ pointer-events:none;opacity:0;white-space:nowrap;text-align:center;
+ font:bold min(13vw,16vh,108px)/1.35 KaiTi,STKaiti,"Songti SC",serif;
+ letter-spacing:.12em;padding:0 .45em 0 .57em;color:#ffebac;
+ background:linear-gradient(90deg,transparent,#090e29ad 24%,#090e29ad 76%,transparent);
+ text-shadow:0 2px 3px #331507,0 0 6px #281003,0 0 18px #ffa320;
+}
+#ultimateTitle:before,#ultimateTitle:after{
+ content:"";position:absolute;left:0;right:0;height:1px;
+ background:linear-gradient(90deg,transparent,#ffcf68,#fff6ce,#ffcf68,transparent)
+}
+#ultimateTitle:before{top:0}#ultimateTitle:after{bottom:0}
 </style>
 <canvas></canvas>
+<div id="ultimateTitle" aria-hidden="true">万界归宗</div>
 <header><div class="brand"><svg viewBox="0 0 36 48"><path d="M18 1l3 12-3 19-3-19zM2 13l11 16-7-7zm32 0L23 29l7-7zM7 29l11 5 11-5-11 9zM18 38v8"/><path d="M11 11l-7 6v10l9 12m12-28 7 6v10l-9 12"/></svg>万剑归宗<span class="seal">御</span></div>
 <nav><button id="cam"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg><span>开启手势</span></button>
 <button id="colorButton" aria-haspopup="dialog" aria-controls="colors"><i class="swatch"></i><span>剑色</span></button>
@@ -430,6 +444,10 @@ function setAttack(on){
 function castUltimate(now){
  if(sealLocked||now<readyAt)return
  sealLocked=true;readyAt=now+5000
+ // 仅成功释放时显示，使用真实时间，不受游戏慢动作影响。
+ $('#ultimateTitle').animate([{opacity:1},{opacity:0}],{
+  delay:1000,duration:650,easing:'ease-out',fill:'backwards'
+ })
  setAttack(false)
  launchShot(x,y)
  shot.ultimate=true
