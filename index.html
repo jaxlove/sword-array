@@ -85,7 +85,7 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 <div id="poses"><div><i>🖐️</i>张开手掌<strong>轮回</strong></div><div><i>✊</i>握紧拳头<strong>归一</strong></div><div><i>🤘</i>食指+小指<strong>游龙</strong></div><div><i>✌️</i>双指比 V<strong>剑雨</strong></div><div><i>☝️</i>伸出食指<strong>进攻</strong></div></div>
 </aside>
 <div id="preview" hidden><video muted playsinline></video><button aria-label="缩小取景框" aria-expanded="true"><svg viewBox="0 0 20 20"><path/></svg></button></div>
-<footer><div id="tip">拖动御剑　·　轻点逐剑出击　·　食指指向进攻</div>
+<footer><div id="tip">拖动御剑　·　轻点逐剑出击　·　食指四向进攻</div>
 <section>
 <button aria-pressed="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" stroke-dasharray="5 3"/><path d="M16 1l2 12-2 3-2-3zM16 31l2-12-2-3-2 3zM1 16l12-2 3 2-3 2zM31 16l-12-2-3 2 3 2z"/></svg>轮回</button>
 <button><svg viewBox="0 0 32 32"><path d="M16 2l2 6-2 16-2-16zM10 21l6 3 6-3M16 24v6M8 24L3 8l5 5 3 8M24 24l5-16-5 5-3 8"/></svg>归一</button>
@@ -93,7 +93,7 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 <button><svg viewBox="0 0 32 32"><path d="M16 3v5m-5-1h10m-5 23-2-20h4zM7 1v5M3 5h8M7 23L5 8h4zM25 1v5m-4-1h8m-4 18L23 8h4z"/></svg>剑雨</button>
 </section></footer>
 <dialog><h2>御剑诀</h2><p>在屏幕上拖动可移动阵心，摄像头手势只控制换阵和进攻。轻点后飞剑一把一把飞向目标，命中后从四周归阵，全部出剑一次后结束。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
-<b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>食指+小指</b>　游龙 · 飞剑蜿蜒游动<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>伸出食指</b>　进攻 · 指向上下左右或四个斜向，飞剑依次攻向屏幕边缘或四角。转动食指可换目标
+<b>五指张开</b>　轮回 · 环形护阵<br><b>握紧拳头</b>　归一 · 聚为巨剑<br><b>食指+小指</b>　游龙 · 飞剑蜿蜒游动<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>伸出食指</b>　进攻 · 指向上下左右，或轻点暗影小人。飞剑命中后小人消散，1～3 秒后随机重生。
 <p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。点顶部彩色圆点切换剑色。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
 <dialog id="colors" aria-labelledby="colorTitle">
 <form method="dialog"><h2 id="colorTitle">选择剑色</h2><button aria-label="关闭剑色面板">×</button></form>
@@ -356,7 +356,28 @@ function flight(st,s,r){
  if(st.phase===2&&u>.6){let v=(u-.6)/.4;a+=Math.atan2(sin(home.a-a),cos(home.a-a))*v*v*(3-2*v)}
  return {px,py,a,l:home.l,depth:home.depth}
 }
-const directions=['右 →','右下 ↘','下 ↓','左下 ↙','左 ←','左上 ↖','上 ↑','右上 ↗']
+const directions=['右 →','下 ↓','左 ←','上 ↑']
+let targets=[],shadowSize
+// 两个独立的重生计时，按真实时间计算，不受剑阵慢动作影响。
+const shadows=Array.from({length:2},()=>({dir:-1,ready:0}))
+function spawnShadows(now){
+ for(const enemy of shadows){
+  if(enemy.dir>=0||now<enemy.ready)continue
+  const free=[0,1,2,3].filter(i=>!shadows.some(other=>other.dir===i))
+  enemy.dir=free[Math.floor(Math.random()*free.length)]
+  enemy.born=now
+ }
+}
+function hitShadow(px,py){
+ for(const enemy of shadows){
+  if(enemy.dir<0)continue
+  const [cx,cy]=targets[enemy.dir]
+  if(hypot(cx-px,cy-py)>shadowSize*.52)continue
+  enemy.dead=performance.now()
+  enemy.ready=enemy.dead+1000+Math.random()*2000
+  enemy.last=enemy.dir;enemy.dir=-1
+ }
+}
 let aim=-1,pendingAim=-1
 function fingerDirection(p){
  // 预览是水平镜像，按摄像头原始宽高还原食指中关节到指尖的向量
@@ -364,19 +385,17 @@ function fingerDirection(p){
  const dx=(p[6].x-p[8].x)*aspect,dy=p[8].y-p[6].y
  const palm=hypot((p[9].x-p[0].x)*aspect,p[9].y-p[0].y)
  if(hypot(dx,dy)<Math.max(.005,palm*.12))return -1
- const sector=Math.atan2(dy,dx)*4/PI
+ const sector=Math.atan2(dy,dx)*2/PI
  // 方向交界处多留约 5 度，避免轻微抖动来回切换
- if(aim>=0&&Math.abs((sector-aim+12)%8-4)<.61)return aim
- return (Math.round(sector)+8)%8
+ if(aim>=0&&Math.abs((sector-aim+6)%4-2)<.555)return aim
+ return (Math.round(sector)+4)%4
 }
 function attackDirection(p){
  const dir=fingerDirection(p)
  if(dir<0){pendingAim=-1;return}
  if(aim<0||compat||dir===pendingAim)aim=dir
  pendingAim=dir
- const inset=8
- const tx=w/2+Math.round(cos(aim*PI/4))*(w/2-inset)
- const ty=h/2+Math.round(sin(aim*PI/4))*(h/2-inset)
+ const [tx,ty]=targets[aim]
  if(!shot||shot.done){launchShot(tx,ty);return}
  shot.x=tx;shot.y=ty
  if(shot.halt){shot.halt=false;shot.time=t-shot.next*SHOT_GAP}
@@ -402,6 +421,7 @@ function stepShot(r){
   if(!st.phase)continue
   if(st.phase===1&&t-st.t0>=SHOT_OUT){
    startReturn(st,i,r)
+   hitShadow(st.hx,st.hy)
    if(!shot.hit||shot.hitX!==st.hx||shot.hitY!==st.hy){
     shot.hit=true;shot.hitAt=t;shot.hitX=st.hx;shot.hitY=st.hy;fx('hit',st.hx)
    }
@@ -418,6 +438,11 @@ function resize(){
  w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2,Math.sqrt(2500000/(w*h)))
  canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0)
  c.imageSmoothingQuality="medium";let top=$('header').getBoundingClientRect().bottom,bottom=$('footer').getBoundingClientRect().top
+ shadowSize=Math.min(94,Math.max(48,Math.min(w,h)*.175),(bottom-top)*.35)
+ const pad=shadowSize*.54+4
+ // 矮屏横放时让两侧小人避开手势说明与摄像头预览
+ const sideY=Math.min(bottom-pad,Math.max(h/2,guide.getBoundingClientRect().bottom+pad,158+pad))
+ targets=[[w-pad,sideY],[w/2,bottom-pad],[pad,sideY],[w/2,top+pad]]
  R=Math.min(w*.453,(bottom-top)*.52);X=x=w/2;Y=y=(top+bottom)/2;shot=null
 }
 resize();window.onresize=()=>{resize();for(let s of swords){s.l=0;s.trail.length=s.wake.length=0}}
@@ -720,11 +745,81 @@ function ribbon(trail,width,color){
  }
  c.closePath();c.fillStyle=color;c.fill()
 }
+// 暗影刺客：以 100 单位为基准绘制，便于手机和高分屏共用。
+function shadowFigure(cx,cy,size,phase){
+ c.save();c.translate(cx,cy);c.scale(size/100,size/100)
+ const ink='#060515',rim='#b2a1ff',violet='#7151cf'
+ function path(d,fill,stroke,width=1.4){
+  const p=new Path2D(d)
+  c.fillStyle=fill;c.fill(p)
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}
+ }
+ c.save();c.scale(1,.18);c.translate(0,218)
+ shine(43,'117,43,255',.95);ring(30,'#dabaff',2);ring(36,'#906bff',1.5);c.restore()
+ c.translate(0,sin(phase)*2)
+ shine(58,'58,4,126',.94)
+ for(let j=0;j<9;j++){
+  const k=(j*.37+phase*.12)%1
+  c.save();c.translate((j%2?1:-1)*(28+9*sin(j+phase)),35-k*69)
+  c.globalAlpha*=sin(k*PI);path('M0 -4L2 0 0 4 -2 0Z','#d3a1ff');c.restore()
+ }
+ c.lineJoin='round'
+ // 飘带、斗篷与靴子
+ path('M8 0Q32 -5 42 -21L39 -9L51 -12Q34 6 10 9Z',violet,rim)
+ path('M-16 2Q-19 20 -35 32L-15 28 -21 36 -4 31 6 36 9 29 28 34Q18 16 16 3Z',ink,'#9477ef')
+ for(const d of [-1,1]){
+  c.save();c.scale(d,1)
+  path('M1 18L13 17 16 32 21 37 9 38 4 32Z',ink,'#7765b1')
+  path('M12 1L21 5 29 19 24 24 13 18Z','#15112b',rim)
+  path('M15 4L24 6 19 12 11 9Z','#43356d')
+  c.restore()
+ }
+ path('M-14 2L14 2 11 16 17 25 2 22 -4 28 -17 24 -12 15Z','#100c25','#675090')
+ path('M-12 14L12 12 12 16 -12 18Z','#7950b6')
+ path('M0 11L4 15 0 19 -4 15Z','#efd8ff')
+ // 反握短刃
+ path('M-24 17L-40 -8 -41 -19 -22 12Z','#a997f5','#eadfff')
+ path('M-24 17L-41 -19 -33 4Z','#392e63')
+ path('M-32 18L-18 10 -19 14 -29 20Z','#cc9aff')
+ // 兜帽、面罩与发光双眼
+ path('M-24 -4Q-29 -34 -3 -42L9 -47 8 -42Q30 -30 24 -5L16 4 0 10 -17 5Z',ink,rim,1.8)
+ path('M-24 -10Q-23 -35 6 -43L-4 -34 7 -37Q21 -31 24 -12L3 -25 -9 -21Z','#2c234b')
+ path('M-23 -12L-12 -28 2 -31 -6 -25Z','#5a4787')
+ path('M-20 -9Q-5 -28 13 -17L21 -8 9 2 -12 1Z','#02010a')
+ c.save();c.shadowColor='#c343ff';c.shadowBlur=size*.08
+ for(const d of [-1,1]){
+  c.save();c.scale(d,1)
+  path('M3 -8L16 -13Q14 -4 5 -5Z','#fff4ff','#e98bff',1.6);c.restore()
+ }
+ c.restore()
+ path('M-20 0L-3 3 19 -2 15 6 -5 11 -18 6Z','#52299c','#9d74ff')
+ path('M-15 2L1 5 14 2 -3 8Z','#b28aff')
+ c.restore()
+}
+function drawShadows(now){
+ for(const enemy of shadows){
+  if(enemy.dir>=0){
+   const [cx,cy]=targets[enemy.dir]
+   shadowFigure(cx,cy,shadowSize,now*.003+enemy.dir)
+  }else if(now-enemy.dead<420){
+   const u=(now-enemy.dead)/420
+   const [cx,cy]=targets[enemy.last]
+   c.save();c.translate(cx,cy);c.globalAlpha=1-u
+   for(let i=0;i<18;i++){
+    c.rotate(2.4)
+    const r=shadowSize*u*(.4+i%5*.14)
+    shape(c,[0,r,3,r+4,0,r+11,-3,r+5],i%2?'#cf97ff':'#130923')
+   }
+   c.restore()
+  }
+ }
+}
 function draw(time){
  let realDt=Math.min(.05,(time-last)/1000),dt=realDt*speed;last=time;t+=dt
  let f=1-Math.exp(-dt*10),follow=1-Math.exp(-realDt*10),r=R*zoom*(mode===0?.935:1)
  x+=(X-x)*follow;y+=(Y-y)*follow
  if(shot?.done)shot=null
+ spawnShadows(time)
  stepShot(r);tickSound()
  c.clearRect(0,0,w,h)
  c.save();c.globalCompositeOperation='lighter'
@@ -779,6 +874,7 @@ function draw(time){
  burst(x,y,r*1.23,(t-pulse)/.83,0)
  if(shot?.hit)burst(shot.hitX,shot.hitY,r*1.18,Math.min(.99,(t-shot.hitAt)/.7),0)
  c.restore()
+ drawShadows(time)
  requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
