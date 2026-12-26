@@ -569,8 +569,8 @@ function aura(r,tilt,front){
  }
  c.restore()
 }
-// 玄烬电弧按短周期换形，端点跟随剑阵移动
-function darkArc(ax,ay,bx,by,width,seed){
+// 剑色电弧按短周期换形，端点跟随剑阵移动
+function swordArc(ax,ay,bx,by,width,seed){
  const beat=t*4+seed*.37,phase=beat%1
  let state=(Math.floor(beat)+1)*173+seed*7919
  const noise=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)-.5
@@ -592,19 +592,46 @@ function darkArc(ax,ay,bx,by,width,seed){
    c.moveTo(px,py)
   }
  }
- c.strokeStyle='#99999988';c.lineWidth=width+1;c.stroke()
- c.strokeStyle='#030303';c.lineWidth=width;c.stroke()
+ if(palette.dark){
+  c.strokeStyle='#99999988';c.lineWidth=width+1;c.stroke()
+  c.strokeStyle='#030303';c.lineWidth=width;c.stroke()
+ }else{
+  c.strokeStyle=palette.hue+'55';c.lineWidth=width*3.3;c.stroke()
+  c.strokeStyle=palette.hue;c.lineWidth=width*1.6;c.stroke()
+  c.strokeStyle=palette.edge;c.lineWidth=width*.73;c.stroke()
+ }
  c.restore()
+}
+function drawSwordArcs(r){
+ // 轮回沿外圈连线，游龙只连接可见的飞剑，散阵就近选取端点
+ const stride=mode===2&&!shot?2:1
+ const count=mode===0?40:swords.length
+ const offset=Math.floor(t*1.8)*3
+ for(let j=0;j<5;j++){
+  const i=Math.floor(((j*Math.floor(count/5)+offset)%count)/stride)*stride
+  const a=swords[i]
+  let b=swords[(i+2)%count]
+  if(mode===1||mode===3){
+   if(a.y<0||a.y>h||a.x<0||a.x>w)continue
+   b=null
+   let best=r*.48
+   for(const candidate of swords){
+    const dist=hypot(candidate.x-a.x,candidate.y-a.y)
+    if(dist>r*.14&&dist<best){b=candidate;best=dist}
+   }
+  }
+  if(!b||hypot(a.x-b.x,a.y-b.y)>r*.55)continue
+  swordArc(a.x+sin(a.a)*a.l*.42,a.y-cos(a.a)*a.l*.42,
+           b.x+sin(b.a)*b.l*.42,b.y-cos(b.a)*b.l*.42,Math.max(1.2,r*.009),30+j)
+ }
 }
 function hero(r){
  c.save();c.translate(x,y+r*.025*sin(t*2))
  let l=r*(mode===1?1.82:1.04)
- if(palette.dark){
-  for(const d of [-1,1]){
+ for(const d of [-1,1]){
    const mid=d*l*(.16+.025*sin(t*6+d))
-   darkArc(d*l*.03,-l*.46,mid,-l*.13,Math.max(1.6,l*.013),11+d)
-   darkArc(mid,-l*.13,d*l*.08,l*.19,Math.max(1.4,l*.011),21+d)
-  }
+   swordArc(d*l*.03,-l*.46,mid,-l*.13,Math.max(1.6,l*.013),11+d)
+   swordArc(mid,-l*.13,d*l*.08,l*.19,Math.max(1.4,l*.011),21+d)
  }
  glow(0,0,0,l*.26,l*.85,.93)
  glow(4,0,l*.21,l*.23)
@@ -735,15 +762,7 @@ function draw(time){
  c.globalAlpha=palette.dark?1:(mode===2?.61:.8)+depth*.17
  c.globalCompositeOperation="source-over";c.drawImage(blade,-L*.25,-L*.6,L*.5,L*1.2);c.restore()
  }
- if(palette.dark){
-  for(let j=0;j<5;j++){
-   const i=(j*8+Math.floor(t*1.8)*3)%40
-   const a=swords[i],b=swords[(i+2)%40]
-   if(hypot(a.x-b.x,a.y-b.y)>r*.55)continue
-   darkArc(a.x+sin(a.a)*a.l*.42,a.y-cos(a.a)*a.l*.42,
-           b.x+sin(b.a)*b.l*.42,b.y-cos(b.a)*b.l*.42,Math.max(1.2,r*.009),30+j)
-  }
- }
+ drawSwordArcs(r)
  aura(r,tilt,true)
  if(mode<2)hero(r)
  if(mode===2)flare(x,y,r*.61,0)
