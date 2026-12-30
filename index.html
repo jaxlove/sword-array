@@ -129,7 +129,7 @@ section button[aria-pressed=true] svg,.brand svg{filter:drop-shadow(0 0 5px #ffb
 <button><svg viewBox="0 0 32 32"><path d="M16 3v5m-5-1h10m-5 23-2-20h4zM7 1v5M3 5h8M7 23L5 8h4zM25 1v5m-4-1h8m-4 18L23 8h4z"/></svg>剑雨</button>
 </section></footer>
 <dialog><h2>御剑诀</h2><p>在屏幕上拖动可移动阵心，摄像头手势只控制换阵和进攻。轻点后飞剑一把一把飞向目标，命中后从四周归阵，全部出剑一次后结束。双指收放调整剑阵大小，点击下方阵名随时变阵。</p>
-<b>五指张开</b>　轮回 · 环形护阵<br><b>单手握拳</b>　归一 · 聚为巨剑<br><b>双手握拳</b>　防护罩 · 两拳稍微分开，保持握拳抵挡合体雷击，松手解除。<br><b>食指+小指，拇指收起</b>　游龙 · 飞剑蜿蜒游动<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>拇指、食指、小指伸出，中指和无名指收起</b>　万界归宗 · 保持 0.5 秒，四路同步逐剑出击，螺旋归阵。冷却 10 秒，松开后再结印。<br><b>伸出食指</b>　进攻 · 指向上下左右，或轻点暗影小人。飞剑命中后小人消散，2～5 秒后随机重生。<br><b>👌 拇指与食指捏合，另三指伸直</b>　破天一剑 · 保持 0.5 秒，合剑上冲，再散剑攻向四方。独立冷却 10 秒。<p>刺客每 2 秒向阵心发射黑剑。四只齐聚时，改为每 3 秒在中央召唤黑色雷击。</p>
+<b>五指张开</b>　轮回 · 环形护阵<br><b>单手握拳</b>　归一 · 聚为巨剑<br><b>双手握拳</b>　防护罩 · 两拳稍微分开，保持握拳抵挡合体雷击，松手解除，解除后冷却 10 秒。<br><b>食指+小指，拇指收起</b>　游龙 · 飞剑蜿蜒游动<br><b>双指比 V</b>　剑雨 · 飞剑落下<br><b>拇指、食指、小指伸出，中指和无名指收起</b>　万界归宗 · 保持 0.5 秒，四路同步逐剑出击，螺旋归阵。冷却 10 秒，松开后再结印。<br><b>伸出食指</b>　进攻 · 指向上下左右，或轻点暗影小人。飞剑命中后小人消散，2～5 秒后随机重生。<br><b>👌 拇指与食指捏合，另三指伸直</b>　破天一剑 · 保持 0.5 秒，小剑列成巨剑上冲，分批攻向四方后螺旋归阵。独立冷却 10 秒。<p>刺客每 2 秒瞄准大剑发射黑剑。四只齐聚时，改为每 3 秒召唤黑色雷击攻击大剑。</p>
 <p>把整只手放进取景框，保持姿势片刻。点「手势诀」可收起或展开说明。点取景框右下角缩小预览，点小窗恢复，识别不受影响。点喇叭可切换音效。点顶部彩色圆点切换剑色。</p><p>手势模式需联网加载模型并允许摄像头，识别在本机进行。点「关闭手势」即可停止摄像头。</p><button>知道了</button></dialog>
 <dialog id="colors" aria-labelledby="colorTitle">
 <form method="dialog"><h2 id="colorTitle">选择剑色</h2><button aria-label="关闭剑色面板">×</button></form>
@@ -157,14 +157,15 @@ for(let panel of [guide,preview]){
   fold(panel,small);remember(panel.id,small)
  }
 }
-let shield=false,lastFists=-Infinity,blocked=false
+let shield=false,shieldReady=0,lastFists=-Infinity,blocked=false
 let sealStart=null,sealLocked=false,readyAt=0,fusionReady=0,sealKind=5
 const stormClock=$('#stormClock'),stormNumber=$('#stormClock b')
 const cooldown=$('#cooldown')
 function updateCooldown(now){
  const remaining=Math.ceil((readyAt-now)/1000)
  const other=Math.ceil((fusionReady-now)/1000)
- const label=[remaining>0?'🤟'+remaining:'',other>0?'👌'+other:''].filter(Boolean).join(' ')
+ const guardTime=Math.ceil((shieldReady-now)/1000)
+ const label=[guardTime>0?'🛡️'+guardTime:'',remaining>0?'🤟'+remaining:'',other>0?'👌'+other:''].filter(Boolean).join(' ')
  if(cooldown.textContent!==label)cooldown.textContent=label
 }
 function markPose(){document.querySelectorAll('#poses div').forEach((el,i)=>el.classList.toggle('current',i===(shield?7:shot?.ultimate?(shot.fusion?6:5):sealStart!==null?sealKind:attack?4:mode)))}
@@ -518,52 +519,56 @@ function castUltimate(now,kind=5){
  pulse=t;fx('shift');markPose()
  if(!fusion){fireWave(R*zoom*(mode===0?.935:1));return}
  const [tx,ty]=targets[3]
- const len=Math.min(R*1.28,h*.34)
+ const len=Math.min(R*1.68,h*.4)
  shot.giant={tx,ty:ty+shadowSize*.65,len,base:Math.max(y,ty+len*.96),
   starts:swords.map(s=>[s.x,s.y,s.a,s.l])}
  for(const s of swords){s.wake.length=0;s.trail.length=0}
 }
-function splitGiant(r){
- const {tx,ty}=shot.giant
- shot.split=t;shot.next=swords.length
- for(const s of swords){
-  const st=shot.list[s.i],dir=s.i%4
-  const [hx,hy]=targets[dir]
-  shot.x=hx;shot.y=hy
-  s.x=tx;s.y=ty;s.vx=s.vy=0
-  s.a=Math.atan2(hx-tx,ty-hy)
-  startFlight(st,s,r)
-  // 让每一束飞剑先从剑尖扇形散开，再汇向对应敌人。
-  const spread=(Math.floor(s.i/4)/17-.5)*r*(dir===3?.87:1.4)
-  st.cx=tx+(hx-tx)*.35+cos(s.a)*spread
-  st.cy=ty+(hy-ty)*.35+sin(s.a)*spread
-  st.reach=Math.min(st.reach,hypot(hx-tx,hy-ty)*.38)
+// 剑尖 4 把，剑身 50 把，护手 10 把，剑柄及剑首 8 把。
+const giantSlots=(()=>{
+ const slots=[[0,.052,0,.115]]
+ for(let col=-1;col<=1;col++)slots.push([col*.029,.116+Math.abs(col)*.014,col*.1,.108])
+ for(let row=0;row<10;row++)for(let col=-2;col<=2;col++){
+  slots.push([col*.029,.18+row*.052+Math.abs(col)*.014,col*.045,.1])
  }
- fx('slash',tx)
+ for(let j=0;j<5;j++)for(const d of [-1,1]){
+  slots.push([d*(.024+.043*j),.719-.005*j*j,d*(PI/2-.17*j),.102])
+ }
+ for(let j=0;j<3;j++)for(const d of [-1,1])slots.push([d*.013,.77+j*.064,0,.104])
+ for(const d of [-1,1])slots.push([d*.019,.958,-d*.5,.086])
+ return slots
+})()
+function giantTop(g,rise){
+ return g.base-g.len*.5+(g.ty-g.base+g.len*.5)*rise
+}
+function formGiant(){
+ const g=shot.giant,elapsed=t-shot.time
+ const u=Math.min(1,elapsed/MERGE),merge=u*u*(3-2*u)
+ const rise=Math.min(1,Math.max(0,(elapsed-MERGE)/RISE))**2
+ const top=giantTop(g,rise)
+ for(let i=shot.next;i<swords.length;i++){
+  const s=swords[i],[sx,sy,angle,length]=g.starts[i]
+  const [ox,oy,a,l]=giantSlots[i]
+  const dx=sx-g.tx,dy=sy-g.base,k=merge*1.15
+  s.x=g.tx+(dx*cos(k)-dy*sin(k))*(1-merge)+ox*g.len*merge
+  s.y=g.base+(dx*sin(k)+dy*cos(k))*(1-merge)+(top+oy*g.len-g.base)*merge
+  s.a=a+Math.atan2(sin(angle-a),cos(angle-a))*(1-merge)
+  s.l=length+(l*g.len-length)*merge
+  s.vx=s.vy=0
+ }
+ if(rise>0&&!g.launched){g.launched=true;fx('draw',g.tx)}
 }
 function drawGiant(){
- const g=shot.giant,elapsed=t-shot.time
- const a=Math.min(1,elapsed/MERGE),merge=a*a*(3-2*a)
- const rise=Math.max(0,(elapsed-MERGE)/RISE)**2
- const cy=g.base+(g.ty+g.len*.51-g.base)*rise
- if(a<1){
-  for(const s of swords){
-   const [sx,sy,angle,length]=g.starts[s.i]
-   const dx=sx-g.tx,dy=sy-g.base,k=merge*1.15
-   c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1-merge**4
-   c.translate(g.tx+(dx*cos(k)-dy*sin(k))*(1-merge),g.base+(dx*sin(k)+dy*cos(k))*(1-merge))
-   c.rotate(angle*(1-merge));c.drawImage(blade,-length*.25,-length*.6,length*.5,length*1.2);c.restore()
-  }
+ const g=shot.giant
+ for(let i=shot.next;i<swords.length;i++){
+  const s=swords[i],l=s.l
+  c.save();c.translate(s.x,s.y);c.rotate(s.a)
+  if(!palette.dark)glow(0,0,0,l*.34,l*.76,.54)
+  c.globalCompositeOperation='source-over'
+  c.drawImage(blade,-l*.36,-l*.6,l*.72,l*1.2)
+  c.restore()
  }
- c.save();c.translate(g.tx,cy);c.scale(merge,merge)
- const l=g.len
- glow(0,0,0,.36*l,.95*l,.78)
- c.globalCompositeOperation='source-over'
- c.drawImage(main,-.33*l,-.6*l,.66*l,1.2*l)
- c.globalCompositeOperation='lighter'
- flare(0,-l*.51,l*.38,0)
- c.restore()
- if(rise>0&&!g.launched){g.launched=true;fx('draw',g.tx)}
+ if(!shot.next&&g.launched)flare(g.tx,swords[0].y-swords[0].l*.5,g.len*.25,0)
 }
 function fireWave(r){
  const first=shot.next
@@ -571,20 +576,30 @@ function fireWave(r){
  for(let j=0;j<count;j++){
   const i=shot.next++
   if(shot.ultimate)[shot.x,shot.y]=targets[j]
-  startFlight(shot.list[i],swords[i],r)
+  const st=shot.list[i]
+  startFlight(st,swords[i],r)
+  if(shot.fusion){
+   // 从巨剑上的实际位置离阵，先向两侧张开，再转向各自的目标。
+   const dx=st.hx-st.sx,dy=st.hy-st.sy
+   const fan=((first/4)%5-2)*.12
+   st.cx=st.sx+dx*.31+r*(j===1?(first%8?.62:-.62):fan)
+   st.cy=st.sy+dy*.31-r*(j===3?.06:.28)
+   st.reach=Math.min(st.reach,hypot(dx,dy)*.38)
+  }
  }
  // 同批只播放一次出鞘声
- fx(first?'slash':'draw',shot.ultimate?x:swords[first].x)
+ fx(first||shot.fusion?'slash':'draw',shot.ultimate?x:swords[first].x)
  if((first/count)%12===6)fx('shine',shot.ultimate?x:swords[first].x)
 }
 function stepShot(r){
  if(!shot||shot.done)return
- if(shot.fusion&&!shot.next){
+ if(shot.fusion&&shot.next<swords.length){
+  formGiant()
   if(t-shot.time<MERGE+RISE)return
-  splitGiant(r)
+  if(!shot.next)shot.split=t
  }
  const waves=shot.next/(shot.ultimate?4:1)
- if(!shot.halt&&shot.next<swords.length&&t>=shot.time+waves*SHOT_GAP)fireWave(r)
+ if(!shot.halt&&shot.next<swords.length&&t>=(shot.split??shot.time)+waves*SHOT_GAP)fireWave(r)
  let done=shot.halt||shot.next>=swords.length
  for(let i=0;i<swords.length;i++){
   let st=shot.list[i]
@@ -848,8 +863,19 @@ function drawSwordArcs(r){
            b.x+sin(b.a)*b.l*.42,b.y-cos(b.a)*b.l*.42,Math.max(1.2,r*.009),30+j)
  }
 }
+function heroY(r){return y+r*.025*sin(t*2)}
+function swordTarget(){
+ if(shot?.fusion&&shot.next<swords.length){
+  const g=shot.giant
+  const rise=Math.min(1,Math.max(0,(t-shot.time-MERGE)/RISE))**2
+  return [g.tx,giantTop(g,rise)+g.len*.5]
+ }
+ // 游龙、剑雨没有常驻主剑，沿用当前阵心。
+ const r=R*zoom*(mode===0?.935:1)
+ return [x,mode<2?heroY(r):y]
+}
 function hero(r){
- c.save();c.translate(x,y+r*.025*sin(t*2))
+ c.save();c.translate(x,heroY(r))
  let l=r*(mode===1?1.82:1.04)
  for(const d of [-1,1]){
    const mid=d*l*(.16+.025*sin(t*6+d))
@@ -986,7 +1012,7 @@ function shadowFigure(cx,cy,size,phase){
 }
 const enemyBlade=sprite(false,{...palettes.find(p=>p.dark),edge:'#be92ff',gold:'#352051'})
 const darkShots=[]
-let nextThunder=0,thunderAt=-Infinity
+let nextThunder=0,thunderAt=-Infinity,thunderTarget
 function enemyAttacks(now){
  if(shadows.every(e=>e.dir>=0)){
   if(!nextThunder)nextThunder=now+3000
@@ -994,8 +1020,9 @@ function enemyAttacks(now){
    thunderAt=now;nextThunder=now+3000
    // 落雷瞬间锁定结果，动画中切换手势不改变这一次判定
    blocked=shield
-   fx('thunder',w/2)
-   fx(blocked?'guard':'struck',w/2)
+   thunderTarget=swordTarget()
+   fx('thunder',thunderTarget[0])
+   fx(blocked?'guard':'struck',thunderTarget[0])
   }
  }else{
   if(nextThunder){
@@ -1005,7 +1032,8 @@ function enemyAttacks(now){
   for(const e of shadows){
    if(e.dir<0||now<e.fireAt)continue
    const [sx,sy]=targets[e.dir]
-   darkShots.push({sx,sy,tx:x,ty:y,born:now})
+   const [tx,ty]=swordTarget()
+   darkShots.push({sx,sy,tx,ty,born:now})
    e.fireAt=now+2000
   }
  }
@@ -1031,7 +1059,7 @@ function drawShield(now){
  const impact=blocked&&age>=0&&age<450
  if(!shield&&!impact)return
  const r=shieldRadius(),k=impact?1-age/450:0
- c.save();c.translate(w/2,(targets[1][1]+targets[3][1])/2)
+ c.save();c.translate(...(impact?thunderTarget:swordTarget()))
  c.globalAlpha=shield?1:k
  const shell=c.createRadialGradient(0,0,0,0,0,r)
  shell.addColorStop(0,'#57efff08');shell.addColorStop(.72,'#158bda26')
@@ -1062,14 +1090,14 @@ function drawShield(now){
 }
 function drawEnemyAttacks(now){
  if(nextThunder){
-  const cx=w/2,cy=(targets[1][1]+targets[3][1])/2
+  const [cx,cy]=now-thunderAt<450?thunderTarget:swordTarget()
   const charge=Math.max(0,1-(nextThunder-now)/750)
   for(let i=0;i<4;i++){
    const [ax,ay]=targets[i],[bx,by]=targets[(i+1)%4]
    swordArc(ax,ay,bx,by,1.6+charge*1.5,i+80,true)
   }
   const age=now-thunderAt
-  const hitY=cy-((age<450?blocked:shield)?shieldRadius():0)
+  const hitY=Math.max(8,cy-((age<450?blocked:shield)?shieldRadius():0))
   if(charge>0||age<450){
    c.save();c.translate(cx,hitY)
    const power=charge||1-age/450
@@ -1148,9 +1176,10 @@ function draw(time){
  }
  c.globalAlpha=1
  aura(r,tilt,false)
- if(shot?.fusion&&!shot.next)drawGiant()
- else{
+ const forming=shot?.fusion&&shot.next<swords.length
+ if(forming)drawGiant()
  for(let s of swords){
+ if(forming&&s.i>=shot.next)continue
  let i=s.i,st=shot?.list[i],flying=st&&(st.phase===1||st.phase===2)
  let {px,py,a,l,depth}=flying?flight(st,s,r):slot(i,t,r)
  if(mode===3&&!flying&&s.y-py>h*.6){s.y=py;s.x=px;s.trail=[]}
@@ -1183,10 +1212,9 @@ function draw(time){
  c.globalAlpha=palette.dark?1:(mode===2?.61:.8)+depth*.17
  c.globalCompositeOperation="source-over";c.drawImage(blade,-L*.25,-L*.6,L*.5,L*1.2);c.restore()
  }
- drawSwordArcs(r)
- }
+ if(!forming)drawSwordArcs(r)
  aura(r,tilt,true)
- if(mode<2&&(!shot?.fusion||shot.hit))hero(r)
+ if(mode<2&&(!shot?.fusion||!forming))hero(r)
  if(shot?.fusion&&shot.next)burst(shot.giant.tx,shot.giant.ty,r*.72,(t-shot.split)/.48,0)
  if(mode===2)flare(x,y,r*.61,0)
  burst(x,y,r*1.23,(t-pulse)/.83,0)
@@ -1277,6 +1305,8 @@ function resetCharge(){
 }
 function setShield(on){
  if(shield===on)return
+ if(on&&performance.now()<shieldReady)return
+ if(!on)shieldReady=performance.now()+10000
  shield=on
  candidate=-1;count=miss=0
  if(on){
@@ -1294,7 +1324,13 @@ function recognize(result){
  const now=performance.now()
  // 双拳优先于单拳归一。短暂丢失一只手时，避免护罩闪断。
  if(hands.length>=2&&gesture(hands[0])===1&&gesture(hands[1])===1){
-  lost=0;lastFists=now;setShield(true);return
+  lost=0;lastFists=now
+  if(now<shieldReady){
+   resetCharge();setAttack(false);candidate=-1;count=0
+   statusText=tip.textContent='防护罩 · 冷却 '+Math.ceil((shieldReady-now)/1000)+' 秒'
+   return
+  }
+  setShield(true);return
  }
  if(shield&&hands.length<2&&now-lastFists<180)return
  setShield(false)
@@ -1316,7 +1352,7 @@ function recognize(result){
   if(!sealLocked&&now-sealStart>=500)castUltimate(now,n)
   const ready=n===6?fusionReady:readyAt
   if(shot?.ultimate){
-   statusText=shot.fusion?(shot.next?'破天一剑 · 散剑四方':'破天一剑 · 聚剑上冲'):(shot.next<swords.length?'万界归宗 · 四路连击':'万界归宗 · 螺旋归阵')
+   statusText=shot.fusion?(shot.next===swords.length?'破天一剑 · 螺旋归阵':shot.next?'破天一剑 · 四路连击':'破天一剑 · 聚剑上冲'):(shot.next<swords.length?'万界归宗 · 四路连击':'万界归宗 · 螺旋归阵')
   }else if(now<ready)statusText=name+' · 冷却 '+Math.ceil((ready-now)/1000)+' 秒'
   else statusText=sealLocked?'松开手势后再次结印':name+' · 蓄力 '+Math.min(100,Math.floor((now-sealStart)/5))+'%'
   tip.textContent=statusText
